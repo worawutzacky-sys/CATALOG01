@@ -1,0 +1,923 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Fieldhouse</title>
+<meta name="claude:search" content="แคตตาล็อกเลือกซื้อเสื้อผ้ากีฬาสำหรับลูกค้า มีหมวดหมู่ ตัวกรองสี การเรียงลำดับ ตะกร้า และสร้างรายการสั่งซื้อให้คัดลอกส่งร้าน รูปแบบคล้ายหน้าร้านออนไลน์ของแบรนด์สปอร์ตแวร์ Online sportswear catalog.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Prompt:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap">
+<style>
+/* Layout: sticky store header, category chip row, optional filter rail + product grid; admin is a separate full-page view on #admin.
+   Palette: cool paper grey, ink, one cobalt accent, red for sale. Type: Prompt display + IBM Plex Sans Thai body. */
+:root{
+  --bg:#F2F4F2; --surface:#FFFFFF; --ink:#13181A; --muted:#5A6468; --line:#DADFDC; --tile:#E6EAE7;
+  --accent:#1F4FFF; --accent-ink:#FFFFFF; --sale:#C42E1B; --ok:#1B7F4B; --warn:#9A5B00; --shadow:0 10px 40px rgba(10,20,25,.18);
+  --font-display:"Prompt","IBM Plex Sans Thai",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans Thai","Prompt",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F1315; --surface:#171C1F; --ink:#ECF0ED; --muted:#99A3A7; --line:#2A3236; --tile:#1F2629;
+    --accent:#7F9BFF; --accent-ink:#0A1020; --sale:#FF7C68; --ok:#4FC384; --warn:#E8B04C; --shadow:0 10px 40px rgba(0,0,0,.6);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0F1315; --surface:#171C1F; --ink:#ECF0ED; --muted:#99A3A7; --line:#2A3236; --tile:#1F2629;
+  --accent:#7F9BFF; --accent-ink:#0A1020; --sale:#FF7C68; --ok:#4FC384; --warn:#E8B04C; --shadow:0 10px 40px rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.55;margin:0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--surface);z-index:60}
+h1,h2,h3{font-family:var(--font-display);margin:0;font-weight:600;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1360px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.muted{color:var(--muted)}
+.num{font-variant-numeric:tabular-nums}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:0 18px;border-radius:999px;border:1px solid var(--ink);background:transparent;font-weight:500}
+.btn:hover{background:var(--ink);color:var(--bg)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08);background:var(--accent);color:var(--accent-ink)}
+.btn.danger{border-color:var(--sale);color:var(--sale)}
+.btn.danger:hover{background:var(--sale);color:var(--bg)}
+.btn.small{min-height:34px;padding:0 14px;font-size:13px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn.ghost{border-color:var(--line)}
+.icon-btn{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:inline-grid;place-items:center}
+.icon-btn:hover{border-color:var(--ink)}
+
+/* header */
+.site-head{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:var(--surface);border-bottom:1px solid var(--line)}
+.head-row{display:flex;align-items:center;gap:16px;min-height:64px;flex-wrap:wrap;padding-block:8px}
+.brand{font-family:var(--font-display);font-weight:700;font-size:22px;letter-spacing:.06em;text-transform:uppercase;margin-right:auto;text-decoration:none;color:inherit;min-width:0;overflow-wrap:anywhere}
+.search{position:relative;flex:0 1 320px;min-width:0}
+.search input{width:100%;height:42px;border-radius:999px;border:1px solid var(--line);background:var(--bg);padding:0 16px 0 40px}
+.search svg{position:absolute;left:14px;top:12px;width:18px;height:18px;color:var(--muted)}
+.cart-btn{position:relative}
+.cart-count{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 5px}
+.cart-count:empty,.cart-count[data-n="0"]{display:none}
+
+/* shop */
+.shop-top{padding-block:28px 12px;display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.shop-top h1{font-size:clamp(26px,4vw,40px);line-height:1.15}
+.shop-top h1 small{font-size:.5em;font-weight:400;color:var(--muted);margin-left:8px}
+.tools{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.select{height:40px;border-radius:999px;border:1px solid var(--line);background:var(--surface);padding:0 14px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-block:8px 16px;scrollbar-width:thin}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;min-height:38px;padding:0 16px;font-size:14px;white-space:nowrap}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.shop-body{display:grid;grid-template-columns:250px minmax(0,1fr);gap:32px;padding-bottom:64px;align-items:start}
+.shop-body.nofilter{grid-template-columns:minmax(0,1fr)}
+.shop-body.nofilter .rail{display:none}
+.rail{position:sticky;top:calc(env(safe-area-inset-top,0px) + 84px);max-height:calc(100vh - 110px);overflow:auto;padding-right:6px}
+.fgroup{border-bottom:1px solid var(--line);padding-block:14px}
+.fgroup summary{font-weight:600;cursor:pointer;list-style:none;display:flex;justify-content:space-between}
+.fgroup summary::after{content:"+";color:var(--muted)}
+.fgroup[open] summary::after{content:"−"}
+.fgroup summary::-webkit-details-marker{display:none}
+.fopts{display:flex;flex-direction:column;gap:6px;padding-top:12px}
+.fopts label{display:flex;align-items:center;gap:10px;min-height:28px;cursor:pointer}
+.fopts input[type=checkbox]{width:18px;height:18px;accent-color:var(--accent)}
+.swatches,.sizes{display:flex;flex-wrap:wrap;gap:8px;padding-top:12px}
+.sw{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);padding:3px;background:var(--surface);position:relative}
+.sw i{display:block;width:100%;height:100%;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.12)}
+.sw[aria-pressed="true"]{border:2px solid var(--accent)}
+.sz{min-width:46px;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--surface);padding:0 10px;font-size:14px}
+.sz:hover{border-color:var(--ink)}
+.sz[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sz[disabled]{opacity:.4;text-decoration:line-through;cursor:not-allowed}
+.clear{margin-top:12px}
+
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 16px}
+.nofilter .grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{cursor:pointer;min-width:0;display:flex;flex-direction:column;gap:12px;border-radius:6px}
+.tile{position:relative;aspect-ratio:4/5;background:var(--tone,var(--tile));border-radius:6px;overflow:hidden;color:var(--on,var(--ink))}
+.tile.stripes::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 14px,rgba(0,0,0,.05) 14px 28px)}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile .sku{position:absolute;left:12px;bottom:10px;font-size:12px;letter-spacing:.12em;opacity:.8}
+.tile .dots{position:absolute;right:12px;bottom:12px;display:flex;gap:4px}
+.tile .dots i{width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1.5px var(--surface)}
+.badge{position:absolute;left:10px;top:10px;background:var(--surface);color:var(--ink);font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
+.badge.sale{background:var(--sale);color:#fff}
+.card h3{font-size:15px;font-weight:500;line-height:1.35}
+.card .cat{font-size:13px;color:var(--muted)}
+.card .cols{font-size:13px;color:var(--muted)}
+.price{font-weight:600;font-variant-numeric:tabular-nums}
+.price s{color:var(--muted);font-weight:400;margin-left:8px}
+.price .now{color:var(--sale)}
+.card:hover .tile{box-shadow:0 0 0 2px var(--ink)}
+.empty{grid-column:1/-1;padding:56px 16px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px}
+.empty h3{color:var(--ink);margin-bottom:6px}
+.more{display:flex;justify-content:center;margin-top:36px}
+.notice{padding:10px 14px;border-radius:8px;background:var(--surface);border:1px solid var(--line);margin-bottom:16px;font-size:14px}
+.site-foot{border-top:1px solid var(--line);padding-block:24px;font-size:13px;color:var(--muted)}
+.site-foot .wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:space-between}
+.site-foot a{color:var(--accent)}
+
+/* dialogs */
+dialog{border:0;padding:0;background:var(--surface);color:var(--ink);border-radius:14px;box-shadow:var(--shadow);max-width:min(980px,calc(100vw - 24px));width:100%;max-height:calc(100vh - 24px);overflow:auto}
+dialog::backdrop{background:rgba(8,12,14,.55)}
+.dlg-head{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--surface);z-index:2}
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;padding:0 20px 24px}
+.detail .info{display:flex;flex-direction:column;gap:14px;min-width:0}
+.detail h2{font-size:26px}
+.detail .price{font-size:20px}
+.lbl{font-weight:600;font-size:14px;display:flex;justify-content:space-between}
+.lbl span{font-weight:400;color:var(--muted)}
+.drawer{margin:0 0 0 auto;border-radius:14px 0 0 14px;max-width:min(440px,100vw);height:100vh;max-height:100vh}
+.drawer[open]{display:flex;flex-direction:column}
+.cart-lines{flex:1;overflow:auto;padding:4px 20px}
+.line{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);align-items:start}
+.line .tile{aspect-ratio:1;border-radius:6px}
+.line h4{margin:0;font-size:14px;font-weight:500}
+.qty{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;margin-top:8px}
+.qty button{width:32px;height:32px;border:0;background:transparent;font-size:16px}
+.qty span{min-width:24px;text-align:center;font-variant-numeric:tabular-nums}
+.cart-foot{padding:16px 20px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}
+.cart-foot textarea{width:100%;min-height:96px;resize:vertical;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:10px;font-size:13px}
+.total{display:flex;justify-content:space-between;font-weight:600;font-size:17px}
+
+/* admin */
+.admin{min-height:100vh}
+.admin-head{background:var(--ink);color:var(--bg);position:sticky;top:env(safe-area-inset-top,0px);z-index:40}
+.admin-head .head-row{min-height:60px}
+.admin-head a{color:inherit}
+.admin-head .brand{font-size:16px}
+.admin-head .brand small{font-weight:400;opacity:.7;letter-spacing:0;text-transform:none;margin-left:10px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-top:20px;overflow-x:auto}
+.tab{flex:none;border:0;background:transparent;padding:12px 18px;font-weight:500;color:var(--muted);border-bottom:3px solid transparent}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.panel{padding-block:24px 64px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.bar .grow{flex:1 1 220px;min-width:0}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label,.field .lab{font-weight:600;font-size:14px}
+.field input[type=text],.field input[type=number],.field select,.field textarea,.input{width:100%;min-height:42px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:8px 12px}
+.field textarea{min-height:90px;resize:vertical}
+.field .hint{font-size:12.5px;color:var(--muted)}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;padding:20px}
+.form .full{grid-column:1/-1}
+.form-foot{display:flex;justify-content:space-between;gap:10px;padding:14px 20px;border-top:1px solid var(--line);position:sticky;bottom:0;background:var(--surface);flex-wrap:wrap}
+.rows{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:10px;background:var(--surface);overflow:hidden}
+.row{display:grid;grid-template-columns:56px minmax(0,2.2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .tile{aspect-ratio:1;border-radius:6px}
+.row .badge,.row .sku,.row .dots,.line .badge,.line .sku,.line .dots{display:none}
+.row .nm{font-weight:500;overflow-wrap:anywhere}
+.row .sub{font-size:12.5px;color:var(--muted)}
+.row .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.pill{display:inline-block;font-size:12px;font-weight:600;padding:2px 10px;border-radius:999px;border:1px solid var(--line)}
+.pill.on{color:var(--ok);border-color:var(--ok)}
+.pill.off{color:var(--warn);border-color:var(--warn)}
+.cat-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.cat-row:last-child{border-bottom:0}
+.cat-row .ed{display:flex;gap:8px;align-items:center;min-width:0}
+.cat-row .ed input{flex:1;min-width:0}
+.cat-row .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:center}
+.opt-grid{display:flex;flex-wrap:wrap;gap:8px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.gi{position:relative;aspect-ratio:4/5;border-radius:8px;overflow:hidden;background:var(--tile)}
+.gi img{width:100%;height:100%;object-fit:cover;display:block}
+.gi.ph::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,255,255,.07) 0 14px,rgba(0,0,0,.05) 14px 28px)}
+.gi .x{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:#fff;font-size:13px}
+.gi .cv,.gi .mk{position:absolute;left:4px;bottom:4px;font-size:11px;padding:2px 8px;border-radius:999px;border:0}
+.gi .cv{background:var(--surface);color:var(--ink);font-weight:600}
+.gi .mk{background:rgba(0,0,0,.7);color:#fff}
+.gal-col{min-width:0}
+.car{position:relative;border-radius:6px;overflow:hidden;background:var(--tile)}
+.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}
+.track::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;min-width:0;scroll-snap-align:center;scroll-snap-stop:always;aspect-ratio:4/5;background:var(--tile)}
+.slide img{width:100%;height:100%;object-fit:cover;display:block}
+.nav{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:24px;line-height:1;padding:0 0 3px}
+.nav:hover{background:rgba(0,0,0,.8)}
+.nav.prev{left:10px}
+.nav.next{right:10px}
+.counter{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:2px 10px;border-radius:999px}
+.thumbs{display:flex;gap:8px;overflow-x:auto;padding-top:10px}
+.th{flex:none;width:64px;aspect-ratio:4/5;border-radius:6px;overflow:hidden;border:2px solid transparent;padding:0;background:var(--tile)}
+.th[aria-pressed="true"]{border-color:var(--accent)}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;z-index:100;max-width:calc(100vw - 32px)}
+.toast[hidden]{display:none}
+.locked{max-width:520px;margin:80px auto;padding:28px;border:1px solid var(--line);border-radius:12px;background:var(--surface);text-align:center}
+
+@media (max-width:980px){
+  .shop-body{grid-template-columns:minmax(0,1fr)}
+  .rail{position:static;max-height:none;overflow:visible;padding:0 0 12px}
+  .grid,.nofilter .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}
+  .detail{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:720px){
+  .search{flex:1 1 100%;order:3}
+  .row{grid-template-columns:56px minmax(0,1fr) auto;}
+  .row .c-cat,.row .c-price{grid-column:2}
+  .row .acts{grid-column:1/-1;justify-content:flex-start}
+  .form{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:no-preference){
+  .card .tile{transition:box-shadow .15s}
+}
+</style>
+
+<div id="shop" hidden>
+  <header class="site-head">
+    <div class="wrap head-row">
+      <a class="brand" href="#shop" id="brand">Fieldhouse</a>
+      <label class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="ค้นหาสินค้า หรือรหัสสินค้า" aria-label="ค้นหาสินค้า" autocomplete="off">
+      </label>
+      <button class="icon-btn cart-btn" id="cartBtn" aria-label="ตะกร้าสินค้า">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+        <span class="cart-count num" id="cartCount" data-n="0"></span>
+      </button>
+    </div>
+  </header>
+
+  <main>
+    <div class="wrap">
+      <div class="shop-top">
+        <h1 id="shopTitle">สินค้าทั้งหมด<small class="num" id="shopCount"></small></h1>
+        <div class="tools">
+          <button class="btn small ghost" id="filterToggle" aria-expanded="true">ซ่อนตัวกรอง</button>
+          <select class="select" id="sort" aria-label="เรียงตาม">
+            <option value="new">เรียงตาม: ใหม่ล่าสุด</option>
+            <option value="best">เรียงตาม: ขายดี</option>
+            <option value="low">ราคา: ต่ำไปสูง</option>
+            <option value="high">ราคา: สูงไปต่ำ</option>
+          </select>
+        </div>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="หมวดหมู่"></div>
+      <div id="shopNote"></div>
+      <div class="shop-body" id="shopBody">
+        <aside class="rail" id="rail" aria-label="ตัวกรอง"></aside>
+        <section>
+          <div class="grid" id="grid"></div>
+          <div class="more" id="more"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="site-foot">
+    <div class="wrap"><span id="footName"></span></div>
+  </footer>
+</div>
+
+<div id="admin" class="admin" hidden>
+  <header class="admin-head">
+    <div class="wrap head-row">
+      <span class="brand">จัดการร้าน<small id="adminStore"></small></span>
+      <a class="btn small" style="border-color:currentColor" href="#shop">← ไปหน้าร้าน</a>
+    </div>
+  </header>
+  <div class="locked" id="adminLock" hidden></div>
+  <div class="wrap" id="adminBody" hidden>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" data-tab="products">สินค้า</button>
+      <button class="tab" role="tab" data-tab="cats">หมวดหมู่</button>
+      <button class="tab" role="tab" data-tab="settings">ตั้งค่าร้าน</button>
+    </div>
+    <div class="panel" id="panel"></div>
+  </div>
+</div>
+
+<!-- product detail -->
+<dialog id="detailDlg" aria-label="รายละเอียดสินค้า">
+  <div class="dlg-head"><span class="muted" id="detailCat"></span><button class="icon-btn" data-close aria-label="ปิด">✕</button></div>
+  <div class="detail" id="detailBody"></div>
+</dialog>
+
+<!-- cart -->
+<dialog id="cartDlg" class="drawer" aria-label="ตะกร้าสินค้า">
+  <div class="dlg-head"><h2 style="font-size:20px">ตะกร้าสินค้า</h2><button class="icon-btn" data-close aria-label="ปิด">✕</button></div>
+  <div class="cart-lines" id="cartLines"></div>
+  <div class="cart-foot" id="cartFoot"></div>
+</dialog>
+
+<!-- admin product form -->
+<dialog id="prodDlg" aria-label="ฟอร์มสินค้า">
+  <div class="dlg-head"><h2 style="font-size:20px" id="prodTitle">เพิ่มสินค้า</h2><button class="icon-btn" data-close aria-label="ปิด">✕</button></div>
+  <form id="prodForm" novalidate>
+    <div class="form">
+      <div class="field full"><label for="f_name">ชื่อสินค้า</label><input id="f_name" type="text" maxlength="140" autocomplete="off"></div>
+      <div class="field"><label for="f_cat">หมวดหมู่</label><select id="f_cat"></select></div>
+      <div class="field"><label for="f_sku">รหัสสินค้า</label><input id="f_sku" type="text" maxlength="40" autocomplete="off"><span class="hint">เว้นว่างไว้ ระบบจะตั้งให้</span></div>
+      <div class="field"><label for="f_price">ราคาปกติ (บาท)</label><input id="f_price" type="number" min="0" step="1" inputmode="numeric"></div>
+      <div class="field"><label for="f_sale">ราคาลดแล้ว (บาท)</label><input id="f_sale" type="number" min="0" step="1" inputmode="numeric"><span class="hint">เว้นว่างถ้าไม่ลดราคา</span></div>
+      <div class="field"><label for="f_badge">ป้ายบนสินค้า</label>
+        <select id="f_badge"><option value="">ไม่มี</option><option value="new">สินค้ามาใหม่</option><option value="best">สินค้าขายดี</option></select></div>
+      <div class="field"><span class="lab">การแสดงผล</span>
+        <label style="display:flex;gap:10px;align-items:center;min-height:42px"><input id="f_visible" type="checkbox" style="width:18px;height:18px;accent-color:var(--accent)"> แสดงในหน้าร้าน</label></div>
+      <div class="field full"><span class="lab">สี</span><div class="opt-grid" id="f_colors"></div></div>
+      <div class="field full"><span class="lab">ไซส์</span><div class="opt-grid" id="f_sizes"></div></div>
+      <div class="field full"><label for="f_desc">รายละเอียด</label><textarea id="f_desc" maxlength="1200"></textarea></div>
+      <div class="field full"><span class="lab">รูปสินค้า <span class="muted num" id="f_imgCount" style="font-weight:400"></span></span>
+        <div class="gal" id="f_gal"></div>
+        <input id="f_file" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <button type="button" class="btn small" id="f_pick">+ เพิ่มรูป</button>
+          <span class="hint" id="f_imgHint" role="status"></span>
+        </div>
+      </div>
+      <div class="full" id="f_err" role="alert" style="color:var(--sale);min-height:20px"></div>
+    </div>
+    <div class="form-foot">
+      <button type="button" class="btn danger" id="f_del" hidden>ลบสินค้านี้</button>
+      <span style="flex:1"></span>
+      <button type="button" class="btn ghost" data-close>ยกเลิก</button>
+      <button type="submit" class="btn primary" id="f_save">บันทึก</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- confirm -->
+<dialog id="confirmDlg" style="max-width:420px" aria-label="ยืนยัน">
+  <div style="padding:22px 22px 8px"><h2 style="font-size:20px" id="cfTitle">ยืนยัน</h2><p id="cfMsg" class="muted" style="margin:8px 0 0"></p></div>
+  <div class="form-foot" style="border-top:0"><span style="flex:1"></span><button class="btn ghost" id="cfNo" type="button">ยกเลิก</button><button class="btn danger" id="cfYes" type="button">ลบ</button></div>
+</dialog>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+"use strict";
+var COLORS=[["ดำ","#1B1B1D"],["ขาว","#F3F2EE"],["เทา","#8B9094"],["น้ำเงิน","#2A4FB8"],["เขียว","#2F7D52"],["แดง","#C53A2D"],["ส้ม","#E9812C"],["เหลือง","#E8C53A"],["ชมพู","#E68AA8"],["ม่วง","#7A4FA8"],["น้ำตาล","#7A5436"]];
+var SIZES=["XS","S","M","L","XL","XXL","3XL","4XL","5XL","6XL","7XL","8XL"];
+var PRICE_BANDS=[["a","ต่ำกว่า ฿1,000",0,1000],["b","฿1,000 – ฿2,000",1000,2000],["c","฿2,000 – ฿3,500",2000,3500],["d","มากกว่า ฿3,500",3500,1e9]];
+var BADGES={new:"สินค้ามาใหม่",best:"สินค้าขายดี"};
+var DEFAULTS={name:"Fieldhouse",contact:""};
+
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
+var baht=function(n){return "฿"+Number(n||0).toLocaleString("th-TH")};
+var hexOf=function(name){for(var i=0;i<COLORS.length;i++)if(COLORS[i][0]===name)return COLORS[i][1];return "#8B9094"};
+function onColor(hex){var n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return (0.299*r+0.587*g+0.114*b)>150?"#13181A":"#FFFFFF"}
+
+var S={cats:[],prods:[],settings:Object.assign({},DEFAULTS),loaded:{c:false,p:false,s:false},slow:false,dbState:"loading",
+  canEdit:null,authChecked:false,db:null,assets:null,view:"shop",tab:"products",
+  f:{cat:"all",price:{},sale:false,colors:{},sizes:{},badges:{},q:"",sort:"new"},filtersOpen:null,limit:12,
+  cart:[],pick:{color:null,size:null,img:0},detailId:null,
+  adm:{q:"",cat:"all"},form:{id:null,images:[],orig:[],busy:false,uploading:false}};
+var MAXIMG=10;
+
+try{S.cart=JSON.parse(localStorage.getItem("fh_cart")||"[]")||[]}catch(e){S.cart=[]}
+function saveCart(){try{localStorage.setItem("fh_cart",JSON.stringify(S.cart))}catch(e){}}
+
+/* ---------- helpers on data ---------- */
+function catName(id){for(var i=0;i<S.cats.length;i++)if(S.cats[i].id===id)return S.cats[i].name;return "ไม่ระบุหมวด"}
+function prodById(id){for(var i=0;i<S.prods.length;i++)if(S.prods[i].id===id)return S.prods[i];return null}
+function imgsOf(p){return (p.imageIds&&p.imageIds.length)?p.imageIds.slice(0,MAXIMG):(p.imageId?[p.imageId]:[])}
+function onSale(p){return p.salePrice>0&&p.salePrice<p.price}
+function eff(p){return onSale(p)?p.salePrice:p.price}
+function shopProds(){return S.prods.filter(function(p){return p.visible!==false})}
+function tileHTML(p,withDots){
+  var cols=p.colors&&p.colors.length?p.colors:[],tone=hexOf(cols[0]||"เทา"),on=onColor(tone);
+  var inner="";
+  if(p.imageId){inner='<img src="/_blob/'+esc(p.imageId)+'" alt="'+esc(p.name)+'" loading="lazy">'}
+  var badge=onSale(p)?'<span class="badge sale">ลดราคา</span>':(p.badge&&BADGES[p.badge]?'<span class="badge">'+BADGES[p.badge]+'</span>':"");
+  var dots=(withDots&&cols.length>1&&!p.imageId)?'<span class="dots">'+cols.slice(0,5).map(function(c){return '<i style="background:'+hexOf(c)+'"></i>'}).join("")+'</span>':"";
+  var sku=(!p.imageId&&p.sku)?'<span class="sku num">'+esc(p.sku)+'</span>':"";
+  return '<div class="tile'+(p.imageId?"":" stripes")+'" style="--tone:'+tone+';--on:'+on+'">'+inner+badge+sku+dots+'</div>';
+}
+function priceHTML(p){
+  return onSale(p)?'<div class="price"><span class="now">'+baht(p.salePrice)+'</span><s>'+baht(p.price)+'</s></div>':'<div class="price">'+baht(p.price)+'</div>';
+}
+
+/* ---------- toast ---------- */
+var toastT;
+function toast(msg){var t=$("#toast");t.textContent=msg;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},3200)}
+function dbErr(e){
+  var c=e&&e.code;
+  if(c==="invalid_argument"||c==="not_granted")return "บันทึกไม่สำเร็จ: บัญชีนี้ไม่มีสิทธิ์แก้ไขข้อมูลร้าน";
+  if(c==="quota_exceeded")return "บันทึกไม่สำเร็จ: พื้นที่เก็บข้อมูลเต็ม";
+  return "บันทึกไม่สำเร็จ ลองใหม่อีกครั้ง";
+}
+
+/* ---------- routing ---------- */
+function route(){
+  S.view=(location.hash==="#admin")?"admin":"shop";
+  $("#shop").hidden=S.view!=="shop";
+  $("#admin").hidden=S.view!=="admin";
+  render();
+  window.scrollTo(0,0);
+}
+window.addEventListener("hashchange",route);
+
+/* ---------- render ---------- */
+function render(){
+  var st=S.settings;
+  $("#brand").textContent=st.name||DEFAULTS.name;
+  $("#footName").textContent="© "+(st.name||DEFAULTS.name)+(st.contact?" · ติดต่อ: "+st.contact:"");
+  $("#adminStore").textContent=st.name||"";
+  renderCartCount();
+  if(S.view==="shop")renderShop();else renderAdmin();
+}
+
+/* ===================== SHOP ===================== */
+function matches(p){
+  var f=S.f,price=eff(p),k,ok;
+  if(f.cat!=="all"&&p.catId!==f.cat)return false;
+  var pk=Object.keys(f.price);
+  if(pk.length){ok=false;PRICE_BANDS.forEach(function(b){if(f.price[b[0]]&&price>=b[2]&&price<b[3])ok=true});if(!ok)return false}
+  if(f.sale&&!onSale(p))return false;
+  var ck=Object.keys(f.colors).filter(function(c){return f.colors[c]});
+  if(ck.length&&!(p.colors||[]).some(function(c){return f.colors[c]}))return false;
+  var sk=Object.keys(f.sizes).filter(function(c){return f.sizes[c]});
+  if(sk.length&&!(p.sizes||[]).some(function(c){return f.sizes[c]}))return false;
+  var bk=Object.keys(f.badges).filter(function(c){return f.badges[c]});
+  if(bk.length&&!f.badges[p.badge||""])return false;
+  if(f.q){var t=(p.name+" "+(p.sku||"")+" "+catName(p.catId)).toLowerCase();if(t.indexOf(f.q.toLowerCase())<0)return false}
+  return true;
+}
+function sorted(list){
+  var s=S.f.sort,a=list.slice();
+  if(s==="low")a.sort(function(x,y){return eff(x)-eff(y)});
+  else if(s==="high")a.sort(function(x,y){return eff(y)-eff(x)});
+  else if(s==="best")a.sort(function(x,y){return (y.badge==="best")-(x.badge==="best")||(y.createdAt||0)-(x.createdAt||0)});
+  else a.sort(function(x,y){return (y.createdAt||0)-(x.createdAt||0)});
+  return a;
+}
+function renderShop(){
+  var all=shopProds();
+  var note=$("#shopNote");
+  if(S.dbState==="none"){note.innerHTML='<div class="notice">ยังโหลดข้อมูลร้านไม่ได้ในมุมมองนี้ กรุณาเปิดลิงก์ที่ร้านส่งให้ แล้วเข้าสู่ระบบก่อน</div>'}
+  else if(S.slow){note.innerHTML='<div class="notice">กำลังเชื่อมต่อข้อมูลร้าน อาจใช้เวลาสักครู่ ถ้ายังไม่ขึ้นสินค้า ลองรีเฟรชหน้านี้</div>'}
+  else note.innerHTML="";
+
+  /* chips */
+  var used={};all.forEach(function(p){used[p.catId]=(used[p.catId]||0)+1});
+  var chips='<button class="chip" data-cat="all" aria-pressed="'+(S.f.cat==="all")+'">ทั้งหมด</button>';
+  S.cats.forEach(function(c){if(used[c.id])chips+='<button class="chip" data-cat="'+esc(c.id)+'" aria-pressed="'+(S.f.cat===c.id)+'">'+esc(c.name)+'</button>'});
+  $("#chips").innerHTML=chips;
+  if(S.f.cat!=="all"&&!used[S.f.cat])S.f.cat="all";
+
+  /* filters */
+  var open=S.filtersOpen===null?window.matchMedia("(min-width:981px)").matches:S.filtersOpen;
+  $("#shopBody").classList.toggle("nofilter",!open);
+  $("#filterToggle").textContent=open?"ซ่อนตัวกรอง":"แสดงตัวกรอง";
+  $("#filterToggle").setAttribute("aria-expanded",String(open));
+  if(open)renderRail(all);
+
+  /* grid */
+  var list=sorted(all.filter(matches));
+  $("#shopTitle").firstChild.nodeValue=S.f.cat==="all"?"สินค้าทั้งหมด":catName(S.f.cat);
+  $("#shopCount").textContent="("+list.length+")";
+  var grid=$("#grid");
+  if(!list.length){
+    var loading=!(S.loaded.c&&S.loaded.p)&&S.dbState!=="none";
+    grid.innerHTML='<div class="empty"><h3>'+(loading?"กำลังโหลดสินค้า…":(all.length?"ไม่พบสินค้าตามตัวกรองนี้":"ยังไม่มีสินค้าในร้าน"))+'</h3>'+
+      (loading?"":(all.length?'<button class="btn small" data-act="clear">ล้างตัวกรอง</button>':'<span>กลับมาดูใหม่เร็ว ๆ นี้</span>'))+'</div>';
+    $("#more").innerHTML="";
+  }else{
+    grid.innerHTML=list.slice(0,S.limit).map(function(p){
+      return '<div class="card" role="button" tabindex="0" data-open="'+esc(p.id)+'">'+tileHTML(p,true)+
+        '<div><div class="cat">'+esc(catName(p.catId))+'</div><h3>'+esc(p.name)+'</h3>'+
+        ((p.colors||[]).length?'<div class="cols">'+p.colors.length+' สี</div>':"")+priceHTML(p)+'</div></div>';
+    }).join("");
+    $("#more").innerHTML=list.length>S.limit?'<button class="btn" data-act="more">ดูเพิ่มเติม ('+(list.length-S.limit)+')</button>':"";
+  }
+}
+function renderRail(all){
+  var f=S.f,h="";
+  var uc={},us={},ub={};
+  all.forEach(function(p){(p.colors||[]).forEach(function(c){uc[c]=1});(p.sizes||[]).forEach(function(c){us[c]=1});ub[p.badge||""]=1});
+  var cols=COLORS.filter(function(c){return uc[c[0]]});
+  if(cols.length)h+='<details class="fgroup" open><summary>สี</summary><div class="swatches">'+cols.map(function(c){
+    return '<button class="sw" data-f="colors" data-v="'+esc(c[0])+'" aria-pressed="'+!!f.colors[c[0]]+'" aria-label="'+esc(c[0])+'" title="'+esc(c[0])+'"><i style="background:'+c[1]+'"></i></button>'}).join("")+'</div></details>';
+  var any=filtersActive();
+  h+='<div class="clear"><button class="btn small ghost" data-act="clear"'+(any?"":" disabled")+'>ล้างตัวกรอง</button></div>';
+  /* keep open/closed state of groups */
+  var rail=$("#rail"),state=$$("details",rail).map(function(d){return d.open});
+  rail.innerHTML=h;
+  if(state.length===$$("details",rail).length)$$("details",rail).forEach(function(d,i){d.open=state[i]});
+}
+function filtersActive(){
+  var f=S.f;
+  return f.sale||!!f.q||f.cat!=="all"||["price","colors","sizes","badges"].some(function(k){return Object.keys(f[k]).some(function(x){return f[k][x]})});
+}
+function clearFilters(){S.f.cat="all";S.f.price={};S.f.sale=false;S.f.colors={};S.f.sizes={};S.f.badges={};S.f.q="";$("#q").value="";S.limit=12;renderShop()}
+
+/* shop events */
+$("#chips").addEventListener("click",function(e){var b=e.target.closest("[data-cat]");if(!b)return;S.f.cat=b.getAttribute("data-cat");S.limit=12;renderShop()});
+$("#rail").addEventListener("change",function(e){
+  var t=e.target;if(t.type!=="checkbox")return;var k=t.getAttribute("data-f"),v=t.getAttribute("data-v");
+  if(k==="sale")S.f.sale=t.checked;else S.f[k][v]=t.checked;S.limit=12;renderShop();
+});
+$("#rail").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  if(b.getAttribute("data-act")==="clear"){clearFilters();return}
+  var k=b.getAttribute("data-f");if(!k)return;var v=b.getAttribute("data-v");S.f[k][v]=!S.f[k][v];S.limit=12;renderShop();
+});
+$("#filterToggle").addEventListener("click",function(){
+  var open=S.filtersOpen===null?window.matchMedia("(min-width:981px)").matches:S.filtersOpen;
+  S.filtersOpen=!open;renderShop();
+});
+$("#sort").addEventListener("change",function(e){S.f.sort=e.target.value;renderShop()});
+var qT;$("#q").addEventListener("input",function(e){var v=e.target.value.trim();clearTimeout(qT);qT=setTimeout(function(){S.f.q=v;S.limit=12;renderShop()},180)});
+$("#grid").addEventListener("click",function(e){
+  var c=e.target.closest("[data-open]");if(c){openDetail(c.getAttribute("data-open"));return}
+  var b=e.target.closest("[data-act]");if(b&&b.getAttribute("data-act")==="clear")clearFilters();
+});
+$("#grid").addEventListener("keydown",function(e){if(e.key!=="Enter"&&e.key!==" ")return;var c=e.target.closest("[data-open]");if(c){e.preventDefault();openDetail(c.getAttribute("data-open"))}});
+$("#more").addEventListener("click",function(e){if(e.target.closest("[data-act=more]")){S.limit+=12;renderShop()}});
+
+/* ---------- detail ---------- */
+function openDetail(id){
+  var p=prodById(id);if(!p)return;
+  S.detailId=id;S.pick={color:(p.colors&&p.colors[0])||null,size:null,img:0};
+  renderDetail();$("#detailDlg").showModal();
+}
+function galleryHTML(p){
+  var im=imgsOf(p);if(!im.length)return tileHTML(p,false);
+  var i=Math.min(S.pick.img||0,im.length-1);
+  var badge=onSale(p)?'<span class="badge sale">ลดราคา</span>':(p.badge&&BADGES[p.badge]?'<span class="badge">'+BADGES[p.badge]+'</span>':"");
+  var h='<div class="car"><div class="track" id="track" tabindex="0" role="group" aria-label="รูปสินค้า เลื่อนซ้ายขวาเพื่อดูรูปอื่น">'+
+    im.map(function(id,k){return '<div class="slide"><img src="/_blob/'+esc(id)+'" alt="'+esc(p.name)+' รูปที่ '+(k+1)+'"'+(k?' loading="lazy"':'')+'></div>'}).join("")+'</div>'+badge;
+  if(im.length>1)h+='<button class="nav prev" data-nav="-1" aria-label="รูปก่อนหน้า">‹</button><button class="nav next" data-nav="1" aria-label="รูปถัดไป">›</button><span class="counter num" id="carCount">'+(i+1)+' / '+im.length+'</span>';
+  h+='</div>';
+  if(im.length>1)h+='<div class="thumbs">'+im.map(function(id,k){
+    return '<button class="th" data-pi="'+k+'" aria-pressed="'+(k===i)+'" aria-label="รูปที่ '+(k+1)+'"><img src="/_blob/'+esc(id)+'" alt="" loading="lazy"></button>'}).join("")+'</div>';
+  return h;
+}
+function goSlide(k){
+  var tr=$("#track");if(!tr)return;
+  k=Math.max(0,Math.min(tr.children.length-1,k));S.pick.img=k;
+  tr.scrollTo({left:k*tr.clientWidth,behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+  syncCar();
+}
+function syncCar(){
+  $$("#detailBody .th").forEach(function(b,i){b.setAttribute("aria-pressed",String(i===S.pick.img))});
+  var c=$("#carCount"),tr=$("#track");if(c&&tr)c.textContent=(S.pick.img+1)+" / "+tr.children.length;
+}
+function onTrack(e){
+  var tr=e.currentTarget;if(!tr.clientWidth)return;
+  var k=Math.round(tr.scrollLeft/tr.clientWidth);
+  if(k!==S.pick.img){S.pick.img=k;syncCar()}
+}
+function bindCar(){
+  var tr=$("#track");if(!tr)return;
+  if(tr.clientWidth)tr.scrollLeft=(S.pick.img||0)*tr.clientWidth;
+  tr.addEventListener("scroll",onTrack,{passive:true});
+}
+function renderDetail(){
+  var p=prodById(S.detailId);if(!p){$("#detailDlg").close();return}
+  $("#detailCat").textContent=catName(p.catId);
+  var cols=p.colors||[],szs=SIZES.filter(function(s){return (p.sizes||[]).indexOf(s)>=0});
+  var h='<div class="gal-col">'+galleryHTML(p)+'</div><div class="info"><div><h2>'+esc(p.name)+'</h2>'+(p.sku?'<div class="muted num" style="font-size:13px;letter-spacing:.08em">รหัส '+esc(p.sku)+'</div>':"")+'</div>'+priceHTML(p);
+  if(cols.length)h+='<div><div class="lbl">สี <span>'+esc(S.pick.color||"")+'</span></div><div class="swatches">'+cols.map(function(c){return '<button class="sw" data-pc="'+esc(c)+'" aria-pressed="'+(S.pick.color===c)+'" aria-label="'+esc(c)+'"><i style="background:'+hexOf(c)+'"></i></button>'}).join("")+'</div></div>';
+  if(szs.length)h+='<div><div class="lbl">เลือกไซส์ <span>'+(S.pick.size||"ยังไม่ได้เลือก")+'</span></div><div class="sizes">'+szs.map(function(s){return '<button class="sz" data-ps="'+s+'" aria-pressed="'+(S.pick.size===s)+'">'+s+'</button>'}).join("")+'</div></div>';
+  h+='<button class="btn primary" id="addCart" style="min-height:48px">เพิ่มลงตะกร้า</button><div id="detailMsg" class="muted" style="min-height:20px;font-size:13px" role="status"></div>';
+  if(p.desc)h+='<p style="margin:0;white-space:pre-line">'+esc(p.desc)+'</p>';
+  h+='</div>';
+  $("#detailBody").innerHTML=h;
+  bindCar();
+}
+$("#detailBody").addEventListener("click",function(e){
+  var c=e.target.closest("[data-pc]"),s=e.target.closest("[data-ps]"),t=e.target.closest("[data-pi]"),nv=e.target.closest("[data-nav]");
+  if(t){goSlide(+t.getAttribute("data-pi"));return}
+  if(nv){goSlide((S.pick.img||0)+(+nv.getAttribute("data-nav")));return}
+  if(c){S.pick.color=c.getAttribute("data-pc");renderDetail();return}
+  if(s){S.pick.size=s.getAttribute("data-ps");renderDetail();return}
+  if(e.target.closest("#addCart")){
+    var p=prodById(S.detailId);if(!p)return;
+    if((p.sizes||[]).length&&!S.pick.size){$("#detailMsg").textContent="กรุณาเลือกไซส์ก่อน";return}
+    addToCart(p.id,S.pick.color||"",S.pick.size||"");
+    $("#detailDlg").close();openCart();
+  }
+});
+
+$("#detailBody").addEventListener("keydown",function(e){
+  if(e.target.id!=="track")return;
+  if(e.key==="ArrowLeft"){e.preventDefault();goSlide((S.pick.img||0)-1)}
+  else if(e.key==="ArrowRight"){e.preventDefault();goSlide((S.pick.img||0)+1)}
+});
+
+/* ---------- cart ---------- */
+function addToCart(pid,color,size){
+  var hit=S.cart.filter(function(l){return l.pid===pid&&l.color===color&&l.size===size})[0];
+  if(hit)hit.qty=Math.min(99,hit.qty+1);else S.cart.push({pid:pid,color:color,size:size,qty:1});
+  saveCart();renderCartCount();
+}
+function cartCount(){return S.cart.reduce(function(a,l){return a+l.qty},0)}
+function renderCartCount(){var n=cartCount(),el=$("#cartCount");el.textContent=n?String(n):"";el.setAttribute("data-n",String(n))}
+function orderText(){
+  var lines=[],total=0,i=0;
+  S.cart.forEach(function(l){var p=prodById(l.pid);if(!p)return;i++;var sub=eff(p)*l.qty;total+=sub;
+    lines.push(i+". "+p.name+(p.sku?" ["+p.sku+"]":"")+" ("+[l.color&&"สี"+l.color,l.size&&"ไซส์ "+l.size].filter(Boolean).join(", ")+") x"+l.qty+" = "+baht(sub))});
+  return "สั่งซื้อจาก "+(S.settings.name||DEFAULTS.name)+"\n"+lines.join("\n")+"\nรวมทั้งหมด "+baht(total);
+}
+function renderCart(){
+  var h="",total=0;
+  S.cart.forEach(function(l,idx){
+    var p=prodById(l.pid);
+    if(!p){h+='<div class="line"><div></div><div><h4>สินค้านี้ไม่มีในร้านแล้ว</h4></div><button class="btn small ghost" data-rm="'+idx+'">เอาออก</button></div>';return}
+    total+=eff(p)*l.qty;
+    h+='<div class="line">'+tileHTML(p,false)+'<div style="min-width:0"><h4>'+esc(p.name)+'</h4><div class="muted" style="font-size:13px">'+esc([l.color,l.size&&"ไซส์ "+l.size].filter(Boolean).join(" · "))+'</div>'+
+      '<div class="qty"><button data-q="-1" data-i="'+idx+'" aria-label="ลด">−</button><span>'+l.qty+'</span><button data-q="1" data-i="'+idx+'" aria-label="เพิ่ม">+</button></div></div>'+
+      '<div style="text-align:right"><div class="price">'+baht(eff(p)*l.qty)+'</div><button class="btn small ghost" style="margin-top:8px" data-rm="'+idx+'">ลบ</button></div></div>';
+  });
+  $("#cartLines").innerHTML=h||'<div class="empty" style="margin-top:24px"><h3>ตะกร้ายังว่าง</h3>เลือกสินค้าที่ชอบแล้วกดเพิ่มลงตะกร้า</div>';
+  $("#cartFoot").innerHTML=S.cart.length?
+    '<div class="total"><span>รวมทั้งหมด</span><span class="num">'+baht(total)+'</span></div>'+
+    '<textarea id="orderTxt" readonly aria-label="รายการสั่งซื้อ">'+esc(orderText())+'</textarea>'+
+    '<button class="btn primary" id="copyOrder">คัดลอกรายการสั่งซื้อ</button>'+
+    '<div class="muted" style="font-size:13px">'+(S.settings.contact?'คัดลอกแล้วส่งให้ร้านทาง '+esc(S.settings.contact):'คัดลอกแล้วส่งให้ร้านเพื่อยืนยันคำสั่งซื้อ')+'</div>':"";
+}
+function openCart(){renderCart();var d=$("#cartDlg");if(!d.open)d.showModal()}
+$("#cartBtn").addEventListener("click",openCart);
+$("#cartDlg").addEventListener("click",function(e){
+  var q=e.target.closest("[data-q]"),rm=e.target.closest("[data-rm]");
+  if(q){var l=S.cart[+q.getAttribute("data-i")];l.qty=Math.max(1,Math.min(99,l.qty+(+q.getAttribute("data-q"))));saveCart();renderCartCount();renderCart();return}
+  if(rm){S.cart.splice(+rm.getAttribute("data-rm"),1);saveCart();renderCartCount();renderCart();return}
+  if(e.target.closest("#copyOrder")){
+    var ta=$("#orderTxt"),txt=ta.value,done=function(){toast("คัดลอกรายการสั่งซื้อแล้ว")},fail=function(){ta.focus();ta.select();toast("เลือกข้อความไว้แล้ว กดคัดลอกได้เลย")};
+    try{navigator.clipboard.writeText(txt).then(done,fail)}catch(err){fail()}
+  }
+});
+
+/* dialogs: close buttons + backdrop */
+$$("dialog").forEach(function(d){
+  d.addEventListener("click",function(e){
+    if(e.target.closest("[data-close]")){d.close();return}
+    if(e.target===d&&d.id!=="prodDlg")d.close();
+  });
+});
+
+/* ===================== ADMIN ===================== */
+function renderAdmin(){
+  var allowed=S.canEdit===true,lock=$("#adminLock");
+  $("#adminBody").hidden=!allowed;lock.hidden=allowed;
+  if(!allowed){
+    lock.innerHTML=S.authChecked?
+      '<h2 style="margin-bottom:8px">หน้านี้สำหรับผู้ดูแลร้านเท่านั้น</h2><p class="muted">บัญชีนี้ไม่มีสิทธิ์จัดการร้าน ถ้าคุณเป็นเจ้าของหรือผู้ดูแล ให้เปิดลิงก์นี้ด้วยบัญชีที่ได้รับสิทธิ์ผู้แก้ไข</p><a class="btn" href="#shop">กลับไปหน้าร้าน</a>':
+      '<h2>กำลังตรวจสอบสิทธิ์…</h2>';
+    return;
+  }
+  $$(".tab").forEach(function(t){t.setAttribute("aria-selected",String(t.getAttribute("data-tab")===S.tab))});
+  var panel=$("#panel");
+  if(S.tab==="cats"){
+    var ae=document.activeElement;
+    if(ae&&panel.contains(ae)&&ae.tagName==="INPUT"&&panel.getAttribute("data-tab")==="cats")return;
+  }
+  if(S.tab==="settings"){
+    if(panel.getAttribute("data-tab")==="settings")return;
+    panel.setAttribute("data-tab","settings");renderSettings();return;
+  }
+  panel.setAttribute("data-tab",S.tab);
+  if(S.tab==="products")renderAdminProducts();else renderAdminCats();
+}
+$(".tabs").addEventListener("click",function(e){var t=e.target.closest(".tab");if(!t)return;S.tab=t.getAttribute("data-tab");$("#panel").removeAttribute("data-tab");renderAdmin()});
+
+/* --- products --- */
+function renderAdminProducts(){
+  var panel=$("#panel"),q=S.adm.q.toLowerCase();
+  var keepQ=$("#adm_q",panel),focus=keepQ&&document.activeElement===keepQ;
+  var list=S.prods.slice().sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)}).filter(function(p){
+    if(S.adm.cat!=="all"&&p.catId!==S.adm.cat)return false;
+    return !q||(p.name+" "+(p.sku||"")).toLowerCase().indexOf(q)>=0;
+  });
+  var rows=list.map(function(p){
+    return '<div class="row">'+tileHTML(p,false)+
+      '<div><div class="nm">'+esc(p.name)+'</div><div class="sub num">'+esc(p.sku||"ไม่มีรหัส")+' · '+(p.sizes||[]).join(" ")+'</div></div>'+
+      '<div class="c-cat">'+esc(catName(p.catId))+'</div>'+
+      '<div class="c-price num">'+(onSale(p)?'<span style="color:var(--sale)">'+baht(p.salePrice)+'</span> <s class="muted">'+baht(p.price)+'</s>':baht(p.price))+'<div><span class="pill '+(p.visible===false?"off":"on")+'">'+(p.visible===false?"ซ่อนอยู่":"แสดงอยู่")+'</span></div></div>'+
+      '<div class="acts"><button class="btn small" data-edit="'+esc(p.id)+'">แก้ไข</button><button class="btn small ghost" data-vis="'+esc(p.id)+'">'+(p.visible===false?"แสดง":"ซ่อน")+'</button></div></div>';
+  }).join("");
+  var empty=!S.prods.length?'<div class="empty" style="margin:0;border:0"><h3>ยังไม่มีสินค้า</h3>กด “เพิ่มสินค้า” เพื่อเริ่มต้น</div>':'<div class="empty" style="margin:0;border:0">ไม่พบสินค้าที่ค้นหา</div>';
+  panel.innerHTML='<div class="bar"><input class="input grow" id="adm_q" type="search" placeholder="ค้นหาชื่อหรือรหัสสินค้า" value="'+esc(S.adm.q)+'" aria-label="ค้นหาสินค้า">'+
+    '<select class="select" id="adm_cat" aria-label="กรองตามหมวด"><option value="all">ทุกหมวดหมู่</option>'+S.cats.map(function(c){return '<option value="'+esc(c.id)+'"'+(S.adm.cat===c.id?" selected":"")+'>'+esc(c.name)+'</option>'}).join("")+'</select>'+
+    '<button class="btn primary" id="adm_add">+ เพิ่มสินค้า</button></div>'+
+    '<div class="muted num" style="font-size:13px;margin-bottom:10px">'+list.length+' จาก '+S.prods.length+' รายการ</div>'+
+    '<div class="rows">'+(rows||empty)+'</div>';
+  if(focus){var n=$("#adm_q");n.focus();n.setSelectionRange(n.value.length,n.value.length)}
+}
+$("#panel").addEventListener("input",function(e){if(e.target.id==="adm_q"){S.adm.q=e.target.value;renderAdminProducts()}});
+$("#panel").addEventListener("change",function(e){if(e.target.id==="adm_cat"){S.adm.cat=e.target.value;renderAdminProducts()}});
+$("#panel").addEventListener("click",function(e){
+  var t=e.target.closest("button");if(!t)return;
+  if(t.id==="adm_add"){openForm(null);return}
+  if(t.hasAttribute("data-edit")){openForm(t.getAttribute("data-edit"));return}
+  if(t.hasAttribute("data-vis")){toggleVisible(t.getAttribute("data-vis"));return}
+  if(t.id==="cat_add"){addCategory();return}
+  if(t.hasAttribute("data-cs")){saveCatName(t.getAttribute("data-cs"));return}
+  if(t.hasAttribute("data-cm")){moveCat(t.getAttribute("data-cm"),+t.getAttribute("data-d"));return}
+  if(t.hasAttribute("data-cd")){delCategory(t.getAttribute("data-cd"));return}
+  if(t.id==="set_save"){saveSettings();return}
+});
+async function toggleVisible(id){
+  var p=prodById(id);if(!p||!S.db)return;
+  try{await S.db.doc("products/"+id).update({visible:p.visible===false})}catch(e){toast(dbErr(e))}
+}
+
+/* product form */
+var FCOLORS=[],FSIZES=[];
+function buildOptButtons(){
+  $("#f_colors").innerHTML=COLORS.map(function(c){return '<button type="button" class="sw" data-fc="'+esc(c[0])+'" aria-pressed="false" aria-label="'+esc(c[0])+'" title="'+esc(c[0])+'"><i style="background:'+c[1]+'"></i></button>'}).join("");
+  $("#f_sizes").innerHTML=SIZES.map(function(s){return '<button type="button" class="sz" data-fs="'+s+'" aria-pressed="false">'+s+'</button>'}).join("");
+}
+buildOptButtons();
+function syncOpts(){
+  $$("#f_colors .sw").forEach(function(b){b.setAttribute("aria-pressed",String(FCOLORS.indexOf(b.getAttribute("data-fc"))>=0))});
+  $$("#f_sizes .sz").forEach(function(b){b.setAttribute("aria-pressed",String(FSIZES.indexOf(b.getAttribute("data-fs"))>=0))});
+}
+$("#f_colors").addEventListener("click",function(e){var b=e.target.closest("[data-fc]");if(!b)return;var c=b.getAttribute("data-fc"),i=FCOLORS.indexOf(c);if(i>=0)FCOLORS.splice(i,1);else FCOLORS.push(c);syncOpts();paintPrev()});
+$("#f_sizes").addEventListener("click",function(e){var b=e.target.closest("[data-fs]");if(!b)return;var c=b.getAttribute("data-fs"),i=FSIZES.indexOf(c);if(i>=0)FSIZES.splice(i,1);else FSIZES.push(c);syncOpts()});
+function paintPrev(){
+  var im=S.form.images,h="";
+  im.forEach(function(id,i){
+    h+='<div class="gi"><img src="/_blob/'+esc(id)+'" alt="รูปที่ '+(i+1)+'">'+(i===0?'<span class="cv">รูปหลัก</span>':'<button type="button" class="mk" data-gfirst="'+i+'">ตั้งเป็นรูปหลัก</button>')+
+      '<button type="button" class="x" data-gdel="'+i+'" aria-label="เอารูปที่ '+(i+1)+' ออก">✕</button></div>';
+  });
+  if(!im.length)h='<div class="gi ph" style="background:'+hexOf(FCOLORS[0]||"เทา")+'"></div>';
+  $("#f_gal").innerHTML=h;
+  $("#f_imgCount").textContent="("+im.length+"/"+MAXIMG+")";
+  $("#f_pick").disabled=im.length>=MAXIMG||S.form.uploading;
+}
+function setImgHint(msg){
+  $("#f_imgHint").textContent=msg||(S.assets?"เพิ่มได้สูงสุด "+MAXIMG+" รูปต่อสินค้า รูปแรกคือรูปหลักบนหน้าร้าน ถ้าไม่ใส่รูป หน้าร้านจะแสดงสีของสินค้าแทน":"บัญชีนี้อัปโหลดรูปไม่ได้ หน้าร้านจะแสดงสีของสินค้าแทน");
+}
+function openForm(id){
+  var p=id?prodById(id):null;
+  S.form={id:id,images:p?imgsOf(p):[],orig:p?imgsOf(p):[],busy:false,uploading:false};
+  $("#prodTitle").textContent=p?"แก้ไขสินค้า":"เพิ่มสินค้า";
+  $("#f_cat").innerHTML=S.cats.length?S.cats.map(function(c){return '<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>'}).join(""):'<option value="">ยังไม่มีหมวดหมู่</option>';
+  $("#f_name").value=p?p.name:"";
+  $("#f_cat").value=p?p.catId:(S.adm.cat!=="all"?S.adm.cat:(S.cats[0]?S.cats[0].id:""));
+  $("#f_sku").value=p?(p.sku||""):"";
+  $("#f_price").value=p?p.price:"";
+  $("#f_sale").value=p&&p.salePrice?p.salePrice:"";
+  $("#f_badge").value=p?(p.badge||""):"";
+  $("#f_visible").checked=p?p.visible!==false:true;
+  $("#f_desc").value=p?(p.desc||""):"";
+  FCOLORS=p?(p.colors||[]).slice():[];FSIZES=p?(p.sizes||[]).slice():[];
+  syncOpts();paintPrev();
+  $("#f_err").textContent="";$("#f_del").hidden=!p;
+  $("#f_pick").hidden=!S.assets;setImgHint();
+  $("#f_save").disabled=false;
+  $("#prodDlg").showModal();
+}
+$("#f_pick").addEventListener("click",function(){$("#f_file").click()});
+$("#f_gal").addEventListener("click",function(e){
+  var d=e.target.closest("[data-gdel]"),f=e.target.closest("[data-gfirst]");
+  if(d){S.form.images.splice(+d.getAttribute("data-gdel"),1);paintPrev();setImgHint();return}
+  if(f){var id=S.form.images.splice(+f.getAttribute("data-gfirst"),1)[0];S.form.images.unshift(id);paintPrev()}
+});
+function shrink(file,max){
+  return createImageBitmap(file).then(function(bmp){
+    var r=Math.min(1,max/Math.max(bmp.width,bmp.height)),c=document.createElement("canvas");
+    c.width=Math.max(1,Math.round(bmp.width*r));c.height=Math.max(1,Math.round(bmp.height*r));
+    var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(bmp,0,0,c.width,c.height);
+    return new Promise(function(res){c.toBlob(res,"image/jpeg",0.86)});
+  });
+}
+$("#f_file").addEventListener("change",async function(e){
+  var files=Array.prototype.slice.call(e.target.files||[]);e.target.value="";if(!files.length||!S.assets)return;
+  var room=MAXIMG-S.form.images.length;
+  if(room<=0){setImgHint("ครบ "+MAXIMG+" รูปแล้ว เอารูปเก่าออกก่อนจึงจะเพิ่มได้");return}
+  var take=files.slice(0,room),skipped=files.length-take.length,failed=0;
+  S.form.uploading=true;$("#f_save").disabled=true;paintPrev();
+  for(var i=0;i<take.length;i++){
+    setImgHint("กำลังอัปโหลดรูป "+(i+1)+"/"+take.length+"…");
+    try{var blob=await shrink(take[i],1000);var r=await S.assets.upload(blob,{type:"image/jpeg"});S.form.images.push(r.id);paintPrev()}catch(err){failed++}
+  }
+  S.form.uploading=false;$("#f_save").disabled=false;paintPrev();
+  setImgHint((take.length-failed)+" รูปอัปโหลดแล้ว"+(failed?" · ไม่สำเร็จ "+failed+" รูป ลองใช้ JPG หรือ PNG ที่เล็กลง":"")+(skipped?" · เกิน "+MAXIMG+" รูป ข้ามไป "+skipped+" รูป":""));
+});
+$("#prodForm").addEventListener("submit",async function(e){
+  e.preventDefault();if(S.form.busy||S.form.uploading||!S.db)return;
+  var err=$("#f_err"),name=$("#f_name").value.trim(),catId=$("#f_cat").value,price=Math.round(Number($("#f_price").value)),saleRaw=$("#f_sale").value.trim(),sale=saleRaw===""?0:Math.round(Number(saleRaw));
+  if(!name){err.textContent="กรุณาใส่ชื่อสินค้า";$("#f_name").focus();return}
+  if(!catId){err.textContent="กรุณาเพิ่มหมวดหมู่ในแท็บ “หมวดหมู่” ก่อน";return}
+  if(!(price>0)){err.textContent="กรุณาใส่ราคาปกติเป็นตัวเลขมากกว่า 0";$("#f_price").focus();return}
+  if(sale&&sale>=price){err.textContent="ราคาลดแล้วต้องต่ำกว่าราคาปกติ";$("#f_sale").focus();return}
+  var old=S.form.id?prodById(S.form.id):null;
+  var sku=$("#f_sku").value.trim()||(old&&old.sku)||("FH-"+String(S.prods.length+1).padStart(3,"0"));
+  var doc={name:name,catId:catId,sku:sku,price:price,salePrice:sale||0,badge:$("#f_badge").value,visible:$("#f_visible").checked,
+    colors:FCOLORS.slice(),sizes:SIZES.filter(function(s){return FSIZES.indexOf(s)>=0}),desc:$("#f_desc").value.trim(),imageIds:S.form.images.slice(0,MAXIMG),imageId:S.form.images[0]||"",
+    createdAt:old?(old.createdAt||Date.now()):Date.now()};
+  S.form.busy=true;$("#f_save").disabled=true;err.textContent="";
+  try{
+    if(old)await S.db.doc("products/"+old.id).set(doc);else await S.db.collection("products").add(doc);
+    if(S.assets){S.form.orig.filter(function(id){return doc.imageIds.indexOf(id)<0}).forEach(function(id){S.assets.delete(id).catch(function(){})})}
+    $("#prodDlg").close();toast(old?"บันทึกการแก้ไขแล้ว":"เพิ่มสินค้าแล้ว");
+  }catch(ex){err.textContent=dbErr(ex);$("#f_save").disabled=false}
+  S.form.busy=false;
+});
+$("#f_del").addEventListener("click",async function(){
+  var p=prodById(S.form.id);if(!p)return;
+  var ok=await confirmDlg("ลบสินค้า “"+p.name+"”","สินค้านี้จะหายจากหน้าร้านทันทีและกู้คืนไม่ได้ ถ้าแค่อยากหยุดขายชั่วคราว ให้เลือกซ่อนแทน","ลบสินค้า");
+  if(!ok)return;
+  try{
+    await S.db.doc("products/"+p.id).delete();
+    if(S.assets){imgsOf(p).forEach(function(id){S.assets.delete(id).catch(function(){})})}
+    $("#prodDlg").close();toast("ลบสินค้าแล้ว");
+  }catch(ex){toast(dbErr(ex))}
+});
+
+/* confirm */
+function confirmDlg(title,msg,yes){
+  return new Promise(function(res){
+    var d=$("#confirmDlg");$("#cfTitle").textContent=title;$("#cfMsg").textContent=msg;$("#cfYes").textContent=yes||"ลบ";
+    var done=function(v){d.close();$("#cfYes").onclick=null;$("#cfNo").onclick=null;res(v)};
+    $("#cfYes").onclick=function(){done(true)};$("#cfNo").onclick=function(){done(false)};
+    d.addEventListener("cancel",function h(){d.removeEventListener("cancel",h);res(false)},{once:true});
+    d.showModal();
+  });
+}
+
+/* --- categories --- */
+function renderAdminCats(){
+  var counts={};S.prods.forEach(function(p){counts[p.catId]=(counts[p.catId]||0)+1});
+  var rows=S.cats.map(function(c,i){
+    return '<div class="cat-row"><div class="ed"><input class="input" type="text" id="cn_'+esc(c.id)+'" value="'+esc(c.name)+'" maxlength="60" aria-label="ชื่อหมวดหมู่"><span class="muted num" style="font-size:13px;white-space:nowrap">'+(counts[c.id]||0)+' รายการ</span></div>'+
+      '<div class="acts"><button class="btn small" data-cs="'+esc(c.id)+'">บันทึกชื่อ</button>'+
+      '<button class="icon-btn" style="width:34px;height:34px" data-cm="'+esc(c.id)+'" data-d="-1" aria-label="เลื่อนขึ้น"'+(i===0?" disabled":"")+'>↑</button>'+
+      '<button class="icon-btn" style="width:34px;height:34px" data-cm="'+esc(c.id)+'" data-d="1" aria-label="เลื่อนลง"'+(i===S.cats.length-1?" disabled":"")+'>↓</button>'+
+      '<button class="btn small danger" data-cd="'+esc(c.id)+'">ลบ</button></div></div>';
+  }).join("");
+  $("#panel").innerHTML='<div class="bar"><input class="input grow" id="cat_new" type="text" maxlength="60" placeholder="ชื่อหมวดหมู่ใหม่ เช่น เสื้อกีฬา" aria-label="ชื่อหมวดหมู่ใหม่"><button class="btn primary" id="cat_add">+ เพิ่มหมวดหมู่</button></div>'+
+    '<div class="muted" style="font-size:13px;margin-bottom:10px">ลำดับด้านล่างคือลำดับปุ่มหมวดหมู่ในหน้าร้าน</div>'+
+    '<div class="rows">'+(rows||'<div class="empty" style="margin:0;border:0"><h3>ยังไม่มีหมวดหมู่</h3>เพิ่มหมวดหมู่แรกจากช่องด้านบน</div>')+'</div>';
+}
+$("#panel").addEventListener("keydown",function(e){if(e.key==="Enter"&&e.target.id==="cat_new"){e.preventDefault();addCategory()}});
+async function addCategory(){
+  var inp=$("#cat_new"),name=inp.value.trim();if(!name||!S.db){inp.focus();return}
+  var order=S.cats.reduce(function(m,c){return Math.max(m,c.order||0)},0)+1;
+  try{await S.db.collection("categories").add({name:name,order:order});toast("เพิ่มหมวดหมู่แล้ว");var n=$("#cat_new");if(n){n.value="";n.focus()}}catch(e){toast(dbErr(e))}
+}
+async function saveCatName(id){
+  var inp=$("#cn_"+id),name=inp&&inp.value.trim();if(!name){toast("ชื่อหมวดหมู่ต้องไม่ว่าง");return}
+  try{await S.db.doc("categories/"+id).update({name:name});toast("บันทึกชื่อแล้ว")}catch(e){toast(dbErr(e))}
+}
+async function moveCat(id,d){
+  var i=S.cats.findIndex(function(c){return c.id===id}),j=i+d;if(i<0||j<0||j>=S.cats.length)return;
+  var a=S.cats[i],b=S.cats[j],ao=a.order||i+1,bo=b.order||j+1;if(ao===bo){bo=ao+d}
+  try{await S.db.doc("categories/"+a.id).update({order:bo});await S.db.doc("categories/"+b.id).update({order:ao})}catch(e){toast(dbErr(e))}
+}
+async function delCategory(id){
+  var n=S.prods.filter(function(p){return p.catId===id}).length,c=S.cats.filter(function(x){return x.id===id})[0];if(!c)return;
+  if(n){toast("ลบไม่ได้: ยังมีสินค้า "+n+" รายการในหมวดนี้ ย้ายหรือลบสินค้าก่อน");return}
+  var ok=await confirmDlg("ลบหมวดหมู่ “"+c.name+"”","หมวดนี้ยังไม่มีสินค้า ลบแล้วกู้คืนไม่ได้","ลบหมวดหมู่");if(!ok)return;
+  try{await S.db.doc("categories/"+id).delete();toast("ลบหมวดหมู่แล้ว")}catch(e){toast(dbErr(e))}
+}
+
+/* --- settings --- */
+function renderSettings(){
+  var s=S.settings;
+  $("#panel").innerHTML='<div class="form" style="max-width:640px;padding:0">'+
+    '<div class="field full"><label for="set_name">ชื่อร้าน</label><input id="set_name" type="text" maxlength="40" value="'+esc(s.name)+'"></div>'+
+    '<div class="field full"><label for="set_contact">ช่องทางรับออเดอร์</label><input id="set_contact" type="text" maxlength="120" value="'+esc(s.contact)+'"><span class="hint">เช่น LINE @fieldhouse หรือเบอร์โทร จะแสดงในตะกร้าและท้ายหน้าร้าน</span></div>'+
+    '<div class="full"><button class="btn primary" id="set_save">บันทึกการตั้งค่า</button></div></div>';
+}
+async function saveSettings(){
+  if(!S.db)return;
+  var doc={name:$("#set_name").value.trim()||DEFAULTS.name,contact:$("#set_contact").value.trim()};
+  try{await S.db.doc("settings/store").set(doc);toast("บันทึกการตั้งค่าแล้ว")}catch(e){toast(dbErr(e))}
+}
+
+/* ===================== DATA ===================== */
+var slowT;
+function onData(){
+  if(S.loaded.c&&S.loaded.p&&S.loaded.s){clearTimeout(slowT);S.slow=false}
+  render();
+  if($("#detailDlg").open)renderDetail();
+  if($("#cartDlg").open)renderCart();
+}
+function onErr(){S.slow=true;render()}
+async function init(){
+  render();route();
+  var c=window.claude;
+  if(!c||!c.use){S.dbState="none";S.canEdit=false;S.authChecked=true;render();return}
+  try{S.db=await c.use("db")}catch(e){S.db=null}
+  if(!S.db){S.dbState="none";S.canEdit=false;S.authChecked=true;render();return}
+  S.dbState="ok";
+  slowT=setTimeout(function(){S.slow=true;render()},10000);
+  S.db.collection("categories").onSnapshot(function(sn){
+    S.cats=sn.docs.map(function(d){return Object.assign({id:d.id},d.data())}).sort(function(a,b){return (a.order||0)-(b.order||0)});
+    S.loaded.c=true;onData();
+  },onErr);
+  S.db.collection("products").onSnapshot(function(sn){
+    S.prods=sn.docs.map(function(d){return Object.assign({id:d.id},d.data())});
+    S.loaded.p=true;onData();
+  },onErr);
+  S.db.doc("settings/store").onSnapshot(function(sn){
+    S.settings=Object.assign({},DEFAULTS,sn.exists?sn.data():{});
+    S.loaded.s=true;onData();
+  },onErr);
+  try{var u=await c.use("user");S.canEdit=u?(await u.canEdit())===true:false}catch(e){S.canEdit=false}
+  S.authChecked=true;
+  try{S.assets=await c.use("assets")}catch(e){S.assets=null}
+  render();
+}
+init();
+})();
+</script>
+
+</body></html>
